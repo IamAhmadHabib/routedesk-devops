@@ -1,8 +1,13 @@
 """Run a closed-loop workload, recording every completed HTTP request."""
+import os
+from gevent import monkey
+
+# Cooperative HTTP without replacing the interpreter's logging locks.
+monkey.patch_all(thread=False)
+os.environ['LOCUST_SKIP_MONKEY_PATCH'] = '1'
 from locust import HttpUser, task, constant_pacing
 from locust.env import Environment
 import gevent
-import os
 import time
 import json
 import csv

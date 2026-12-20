@@ -66,7 +66,7 @@ pipeline {
             script {
                 if (fileExists('reports/apps.yaml')) {
                     echo 'Verification window for the application and dashboards'
-                    sleep time: 5, unit: 'MINUTES'
+                    sleep time: 3, unit: 'MINUTES'
                 }
                 if (env.TAG && fileExists('ci/cleanup.sh')) {
                     sh 'bash ci/cleanup.sh'

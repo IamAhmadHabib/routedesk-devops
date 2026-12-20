@@ -42,6 +42,15 @@ def sample():
 
 
 def run():
+    # Require an initial CPU reading instead of treating missing samples as idle.
+    for _ in range(36):
+        state = sample()
+        if state[2] != '' and state[4] > 0:
+            print('Planner metrics ready', state, flush=True)
+            break
+        time.sleep(5)
+    else:
+        raise TimeoutError('No HPA reading from metrics-server')
     cap(1)
     p = sp.Popen(['docker', 'run', '--rm', '--name', 'rd-locust-' + os.environ['TAG'],
                   '--network=host', '-e', 'BASE_URL', '-v', f'{Path.cwd()}/ci:/lab:ro',

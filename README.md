@@ -7,9 +7,11 @@ RouteDesk plans a round trip through two to eight campus stops. A browser talks 
 3. Build the Selenium runner if it is not already present with `docker build -t todo-selenium-tests:latest -f ci/Dockerfile.selenium .`. The lab reuses an existing runner with the same versions of Chromium, Selenium and pytest. Tests are mounted from this repository.
 4. Provide Docker Hub push access for the three routedesk repositories. Use the Jenkins user's Docker credential helper or supply short-lived per-repository registry tokens in a mode-600 /run/jenkins/rd-grants JSON object mapped by repository name. The publishing step consumes that file once. No login is committed. Change the image namespace throughout the project if using your own registry account.
 5. Create a Pipeline from SCM using the main branch, Jenkinsfile, and a push webhook to the Jenkins /github-webhook/ endpoint. Enable the GitHub hook trigger. A revision receives a build-number and commit tag, with a second web image that displays total distance.
-6. Check JUnit results and the reports archive. The deployment stays up for a five-minute review after verification. Cleanup deletes this application's labelled objects and the build's image tags. Each run uses disposable Redis data. Use an isolated lab cluster and do not keep real records in this demo.
+6. Check JUnit results and the reports archive. The deployment stays up for a three-minute review after verification. Cleanup deletes this application's labelled objects and the build's image tags. Each run uses disposable Redis data. Use an isolated lab cluster and do not keep real records in this demo.
 
 ## Experiments
+For a short laboratory run, set the Minikube metrics-server interval to 15 seconds. Wait for the first CPU reading. The load controller checks that the metrics API and the HPA have valid readings before recording a baseline.
+
 The pipeline runs 14 unit cases and four browser workflows. It records the workload, HPA readings, HTTP probes, pod replacements and storage identity. The fixed control caps the planner at one replica. Jenkins restores the four-replica ceiling at unchanged demand. Locust keeps eight users active through the transition and final sample. The separate Grafana dashboards cover request rates, response times, CPU, memory, health and scaling.
 
 ## Files

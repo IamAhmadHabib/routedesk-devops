@@ -89,7 +89,15 @@ def rollout(old):
     image = 'iamahmadhabib/routedesk-web:' + os.environ['TAG'] + '-v2'
     k('set', 'image', 'deployment/web', 'web=' + image)
     print(k('rollout', 'status', 'deployment/web', '--timeout=120s'), flush=True)
-    assert available() == 'v2.0'
+    # ReplicaSet readiness can precede the final Service endpoint change.
+    # Continue recording HTTP probes until both old pods have drained.
+    def switched():
+        active = pods('web')
+        if len(active) != 2 or set(old).intersection(active):
+            return False
+        return all(available() == 'v2.0' for _ in range(5))
+    wait_for(switched, timeout=45)
+    print('Both replacement pods ready, five consecutive v2.0 reads', flush=True)
 
 
 check(terminate, 'fault')
