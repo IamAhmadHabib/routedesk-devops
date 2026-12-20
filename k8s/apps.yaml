@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels: {project: routedesk}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web, project: routedesk, scrape: "yes"}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 12
+      containers:
+        - name: web
+          image: iamahmadhabib/routedesk-web:BUILD_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          resources:
+            requests: {cpu: 60m, memory: 56Mi}
+            limits: {cpu: 380m, memory: 160Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 4
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 12
+            periodSeconds: 10
+            timeoutSeconds: 4
+          lifecycle:
+            preStop:
+              exec: {command: [sleep, "3"]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dispatch
+  labels: {project: routedesk}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: dispatch}
+  template:
+    metadata:
+      labels: {app: dispatch, project: routedesk, scrape: "yes"}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 12
+      containers:
+        - name: dispatch
+          image: iamahmadhabib/routedesk-dispatch:BUILD_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          resources:
+            requests: {cpu: 60m, memory: 56Mi}
+            limits: {cpu: 360m, memory: 160Mi}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 4
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 12
+            periodSeconds: 10
+            timeoutSeconds: 4
+          lifecycle:
+            preStop:
+              exec: {command: [sleep, "3"]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: planner
+  labels: {project: routedesk}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: planner}
+  template:
+    metadata:
+      labels: {app: planner, project: routedesk, scrape: "yes"}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 12
+      containers:
+        - name: planner
+          image: iamahmadhabib/routedesk-planner:BUILD_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          resources:
+            requests: {cpu: 100m, memory: 48Mi}
+            limits: {cpu: 220m, memory: 140Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 4
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 12
+            periodSeconds: 10
+            timeoutSeconds: 4
+          lifecycle:
+            preStop:
+              exec: {command: [sleep, "3"]}

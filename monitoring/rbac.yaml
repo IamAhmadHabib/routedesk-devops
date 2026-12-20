@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reader
+  labels: {project: routedesk}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rd-reader
+  labels: {project: routedesk}
+rules:
+  - apiGroups: ["", metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rd-reader
+  labels: {project: routedesk}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: rd-reader}
+subjects:
+  - {kind: ServiceAccount, name: reader, namespace: routedesk}

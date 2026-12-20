@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteDesk | Campus deliveries</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#11273b;font:16px Arial,sans-serif}
+header{background:#10283c;color:white}nav,main{width:min(1110px,91vw);margin:auto}nav,.bar,.row,.heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{height:75px}nav strong{font-size:25px;letter-spacing:-1px}nav small{letter-spacing:1px;color:#b9d4dd}nav strong span{color:#65dfc3}
+main{padding:34px 0}h1{font-size:37px;margin:0 0 6px;letter-spacing:-1.2px}h2{font-size:21px;margin:0 0 19px}
+p{margin:0;color:#506478;line-height:1.55}.mark{display:inline-block;vertical-align:middle;background:#61dfc4;width:12px;height:19px;transform:skew(-23deg);margin:0 14px 3px 5px;box-shadow:6px 0 #358bb2}
+.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:22px;margin:26px 0 22px}
+section{background:white;border:1px solid #dbe3ec;border-radius:14px;padding:26px;box-shadow:0 3px 7px #193b5310}
+label{display:block;color:#36526a;font-size:14px;font-weight:600;margin-bottom:8px}
+input,select{width:100%;border:1px solid #bdccd9;background:white;border-radius:7px;padding:12px 14px;font-size:16px;color:#11273b}
+.fields{display:grid;grid-template-columns:1.7fr 1fr;gap:14px;margin:22px 0}
+button{border:0;border-radius:7px;font-size:15px;font-weight:bold;padding:13px 18px;background:#007162;color:white;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button.alt{background:#e4f2f4;color:#115672}
+#status{min-height:22px;color:#056a57;margin-top:17px;font-size:14px}#status.error{color:#a22}
+.summary{background:#102e47;color:white;position:relative;overflow:hidden}
+.summary h2{color:#a8cadb;font-size:14px;letter-spacing:1.3px;text-transform:uppercase}
+#distance{font-size:38px;font-weight:bold;letter-spacing:-1px;color:#71e7c9;margin-bottom:13px}
+#path{color:#f4f8fa;font-size:17px;line-height:1.65;min-height:55px;max-width:480px}
+#count{font-size:14px;color:#627484}.row{padding:14px 0;border-top:1px solid #e3e9ef;font-size:15px}.row b{flex:1}.row span{min-width:80px}.row time{color:#5e7284}
+.heading h2{margin:0}.heading{margin-bottom:18px}.badge{font-size:13px;letter-spacing:.3px;background:#dcf5ed;color:#14634f;padding:7px 12px;border-radius:20px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}header small{display:none}.row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header><nav><strong><i class="mark"></i>Route<span>Desk</span></strong><small>CAMPUS DELIVERY OPERATIONS</small><span class="badge" id="version">Release {{ version }}</span></nav></header>
+<main>
+<h1>Delivery planner</h1>
+<p>Choose the number of campus stops. Each round trip starts and ends at the depot.</p>
+<div class="grid">
+<section>
+<h2>New delivery</h2>
+<div class="fields">
+<div><label for="name">Dispatch name</label><input id="name" placeholder="Library supplies" maxlength="40"></div>
+<div><label for="stops">Stops</label><select id="stops">{% for n in range(2,9) %}<option {% if n==5 %}selected{% endif %}>{{n}}</option>{% endfor %}</select></div>
+</div>
+<div class="bar"><button class="alt" id="plan">Preview route</button><button id="save" disabled>Save delivery</button></div>
+<p id="status" role="status"></p>
+</section>
+<section class="summary"><h2>Shortest round trip</h2><div id="distance">Ready to plan</div><p id="path">Preview a delivery to see the stopping order and total distance.</p></section>
+</div>
+<section><div class="heading"><h2>Recent deliveries</h2><span id="count"></span></div>
+<div id="history">Loading records…</div></section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+function statusLine(text,error=false){el('status').className=error?'error':'';el('status').textContent=text}
+async function api(path,body){
+  const response=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||'Request failed');
+  return result;
+}
+async function refresh(){
+  const {runs}=await api('runs');
+  const history=el('history');
+  history.replaceChildren();
+  el('count').textContent=runs.length+' shown';
+  {% if version.startswith('v2') %}
+  if(runs.length)el('count').textContent+=' / '+runs.reduce((sum,r)=>sum+r.km,0).toFixed(2)+' km total';
+  {% endif %}
+  if(!runs.length)history.textContent='No deliveries saved yet.';
+  for(const r of runs){
+    const row=document.createElement('div');row.className='row';
+    for(const [tag,value] of [['b',r.name],['span',r.stops+' stops'],['span',r.km+' km'],['time',r.created]]){
+      const cell=document.createElement(tag);cell.textContent=value;row.appendChild(cell);
+    }
+    history.appendChild(row);
+  }
+}
+function requestData(){return {stops:Number(el('stops').value),name:el('name').value.trim()}}
+el('stops').onchange=()=>{el('save').disabled=true;statusLine('Preview the new route before saving.')};
+el('plan').onclick=async()=>{
+  try{
+    const r=await api('plan',requestData());el('distance').textContent=r.km.toFixed(2)+' km';
+    el('path').textContent=r.route.join(' → ');el('save').disabled=false;
+    statusLine('Route calculated for '+r.stops+' stops.');
+  }catch(e){statusLine(e.message,true)}
+};
+el('save').onclick=async()=>{
+  if(requestData().name.length<2)return statusLine('Enter a dispatch name.',true);
+  el('save').disabled=true;
+  try{
+    const r=await api('runs',requestData());await refresh();
+    statusLine('Saved '+r.name+'.');el('name').value='';
+  }catch(e){el('save').disabled=false;statusLine(e.message,true)}
+};
+refresh().catch(e=>{el('history').textContent=e.message});
+</script></body></html>
